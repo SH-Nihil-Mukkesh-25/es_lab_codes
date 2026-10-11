@@ -1,0 +1,502 @@
+STM32F401CCU6 - USART PRACTICE QUESTIONS
+==========================================
+
+IMPORTANT PIN ASSUMPTIONS
+-------------------------
+Board: STM32F401CCU6 / Black Pill style board
+System clock assumed: 16 MHz HSI, same as the sample code.
+
+LED:
+    PC13
+    On-board Black Pill LED is normally ACTIVE-LOW:
+    LOW  = LED ON
+    HIGH = LED OFF
+
+USART1:
+    PA9  = TX
+    PA10 = RX
+    AF7
+    APB2 clock: RCC->APB2ENR bit 4
+
+USART2:
+    PA2  = TX
+    PA3  = RX
+    AF7
+    APB1 clock: RCC->APB1ENR bit 17
+
+USART6:
+    PC6  = TX
+    PC7  = RX
+    AF8
+    APB2 clock: RCC->APB2ENR bit 5
+
+Baud rate:
+    9600 baud @ 16 MHz
+    BRR = 0x0683
+
+ADC:
+    PA0 = ADC1_IN0
+    ADC1 clock: RCC->APB2ENR bit 8
+
+
+============================================================
+QUESTION 1 - USART1 TX/RX LED CONTROL
+============================================================
+
+Receive a character through USART1.
+If 'A' is received -> LED ON.
+If 'B' is received -> LED OFF.
+The received character is transmitted back (echo) to demonstrate TX.
+
+
+#include "stm32f4xx.h"
+#include <stdint.h>
+
+uint8_t data;
+
+int main()
+{
+    // GPIOA clock enable
+    RCC->AHB1ENR |= (1<<0);
+
+    // GPIOC clock enable for onboard LED
+    RCC->AHB1ENR |= (1<<2);
+
+    // USART1 TX PA9 -> Alternate Function mode
+    GPIOA->MODER &= ~(3<<18);
+    GPIOA->MODER |=  (2<<18);
+
+    // USART1 RX PA10 -> Alternate Function mode
+    GPIOA->MODER &= ~(3<<20);
+    GPIOA->MODER |=  (2<<20);
+
+    // PA9 and PA10 -> AF7 (USART1)
+    GPIOA->AFR[1] &= ~(0xFF);
+    GPIOA->AFR[1] |=  (7<<4) | (7<<8);
+
+    // PC13 -> GPIO output for LED
+    GPIOC->MODER &= ~(3<<26);
+    GPIOC->MODER |=  (1<<26);
+
+    // LED OFF initially (active LOW)
+    GPIOC->ODR |= (1<<13);
+
+    // USART1 clock enable
+    RCC->APB2ENR |= (1<<4);
+
+    // Baud rate = 9600 @ 16 MHz
+    USART1->BRR = 0x0683;
+
+    // RX enable
+    USART1->CR1 |= (1<<2);
+
+    // TX enable
+    USART1->CR1 |= (1<<3);
+
+    // USART1 enable
+    USART1->CR1 |= (1<<13);
+
+    while(1)
+    {
+        // Wait until RX buffer is not empty
+        while(!(USART1->SR & (1<<5))) {}
+
+        // Receive byte
+        data = USART1->DR;
+
+        // LED control
+        if(data == 'A')
+        {
+            GPIOC->ODR &= ~(1<<13);     // LED ON
+        }
+        else if(data == 'B')
+        {
+            GPIOC->ODR |= (1<<13);      // LED OFF
+        }
+
+        // Echo received character through TX
+        while(!(USART1->SR & (1<<7))) {}
+        USART1->DR = data;
+    }
+}
+
+
+============================================================
+QUESTION 2 - USART2 TX/RX LED CONTROL
+============================================================
+
+Receive a character through USART2.
+If 'A' is received -> LED ON.
+If 'B' is received -> LED OFF.
+The received character is transmitted back (echo) to demonstrate TX.
+
+
+#include "stm32f4xx.h"
+#include <stdint.h>
+
+uint8_t data;
+
+int main()
+{
+    // GPIOA clock enable for USART2
+    RCC->AHB1ENR |= (1<<0);
+
+    // GPIOC clock enable for onboard LED
+    RCC->AHB1ENR |= (1<<2);
+
+    // USART2 TX PA2 -> Alternate Function mode
+    GPIOA->MODER &= ~(3<<4);
+    GPIOA->MODER |=  (2<<4);
+
+    // USART2 RX PA3 -> Alternate Function mode
+    GPIOA->MODER &= ~(3<<6);
+    GPIOA->MODER |=  (2<<6);
+
+    // PA2 and PA3 -> AF7 (USART2)
+    GPIOA->AFR[0] &= ~(0xFF);
+    GPIOA->AFR[0] |=  (7<<8) | (7<<12);
+
+    // PC13 -> GPIO output for LED
+    GPIOC->MODER &= ~(3<<26);
+    GPIOC->MODER |=  (1<<26);
+
+    // LED OFF initially (active LOW)
+    GPIOC->ODR |= (1<<13);
+
+    // USART2 clock enable
+    RCC->APB1ENR |= (1<<17);
+
+    // Baud rate = 9600 @ 16 MHz
+    USART2->BRR = 0x0683;
+
+    // RX enable
+    USART2->CR1 |= (1<<2);
+
+    // TX enable
+    USART2->CR1 |= (1<<3);
+
+    // USART2 enable
+    USART2->CR1 |= (1<<13);
+
+    while(1)
+    {
+        // Wait until RX buffer is not empty
+        while(!(USART2->SR & (1<<5))) {}
+
+        // Receive byte
+        data = USART2->DR;
+
+        // LED control
+        if(data == 'A')
+        {
+            GPIOC->ODR &= ~(1<<13);     // LED ON
+        }
+        else if(data == 'B')
+        {
+            GPIOC->ODR |= (1<<13);      // LED OFF
+        }
+
+        // Echo received character through TX
+        while(!(USART2->SR & (1<<7))) {}
+        USART2->DR = data;
+    }
+}
+
+
+============================================================
+QUESTION 3 - USART6 TX/RX LED CONTROL
+============================================================
+
+Receive a character through USART6.
+If 'A' is received -> LED ON.
+If 'B' is received -> LED OFF.
+The received character is transmitted back (echo) to demonstrate TX.
+
+USART6 pins used here:
+    PC6 = TX
+    PC7 = RX
+    AF8
+
+
+#include "stm32f4xx.h"
+#include <stdint.h>
+
+uint8_t data;
+
+int main()
+{
+    // GPIOC clock enable
+    RCC->AHB1ENR |= (1<<2);
+
+    // PC6 -> USART6 TX -> Alternate Function mode
+    GPIOC->MODER &= ~(3<<12);
+    GPIOC->MODER |=  (2<<12);
+
+    // PC7 -> USART6 RX -> Alternate Function mode
+    GPIOC->MODER &= ~(3<<14);
+    GPIOC->MODER |=  (2<<14);
+
+    // PC6 and PC7 -> AF8 (USART6)
+    GPIOC->AFR[0] &= ~(0xFF000000);
+    GPIOC->AFR[0] |=  (8<<24) | (8<<28);
+
+    // PC13 -> GPIO output for onboard LED
+    GPIOC->MODER &= ~(3<<26);
+    GPIOC->MODER |=  (1<<26);
+
+    // LED OFF initially (active LOW)
+    GPIOC->ODR |= (1<<13);
+
+    // USART6 clock enable
+    RCC->APB2ENR |= (1<<5);
+
+    // Baud rate = 9600 @ 16 MHz
+    USART6->BRR = 0x0683;
+
+    // RX enable
+    USART6->CR1 |= (1<<2);
+
+    // TX enable
+    USART6->CR1 |= (1<<3);
+
+    // USART6 enable
+    USART6->CR1 |= (1<<13);
+
+    while(1)
+    {
+        // Wait until RX buffer is not empty
+        while(!(USART6->SR & (1<<5))) {}
+
+        // Receive byte
+        data = USART6->DR;
+
+        // LED control
+        if(data == 'A')
+        {
+            GPIOC->ODR &= ~(1<<13);     // LED ON
+        }
+        else if(data == 'B')
+        {
+            GPIOC->ODR |= (1<<13);      // LED OFF
+        }
+
+        // Echo received character through TX
+        while(!(USART6->SR & (1<<7))) {}
+        USART6->DR = data;
+    }
+}
+
+
+============================================================
+QUESTION 4 - POTENTIOMETER READING + USART TRANSMISSION
+============================================================
+
+Potentiometer:
+    PA0 -> ADC1_IN0
+
+USART used:
+    USART2
+    PA2 = TX
+    PA3 = RX
+
+The ADC is 12-bit, so the digital result is:
+    0 to 4095
+
+The program continuously reads the potentiometer and sends
+the ADC value to the PC serial terminal.
+
+
+#include "stm32f4xx.h"
+#include <stdint.h>
+
+void USART2_SendChar(char ch)
+{
+    // Wait until TX data register is empty
+    while(!(USART2->SR & (1<<7))) {}
+
+    USART2->DR = ch;
+}
+
+void USART2_SendString(char *str)
+{
+    while(*str)
+    {
+        USART2_SendChar(*str);
+        str++;
+    }
+}
+
+void USART2_SendNumber(uint16_t num)
+{
+    char buffer[6];
+    int i = 0;
+
+    // Convert number to decimal ASCII
+    if(num == 0)
+    {
+        USART2_SendChar('0');
+        return;
+    }
+
+    while(num > 0)
+    {
+        buffer[i++] = (num % 10) + '0';
+        num = num / 10;
+    }
+
+    // Send digits in correct order
+    while(i > 0)
+    {
+        USART2_SendChar(buffer[--i]);
+    }
+}
+
+int main()
+{
+    uint16_t adc_value;
+
+    // GPIOA clock enable
+    RCC->AHB1ENR |= (1<<0);
+
+    // PA0 -> Analog mode for ADC1_IN0
+    GPIOA->MODER |= (3<<0);
+
+    // USART2:
+    // PA2 -> TX
+    // PA3 -> RX
+    GPIOA->MODER &= ~(3<<4);
+    GPIOA->MODER |=  (2<<4);
+
+    GPIOA->MODER &= ~(3<<6);
+    GPIOA->MODER |=  (2<<6);
+
+    // PA2 and PA3 -> AF7 (USART2)
+    GPIOA->AFR[0] &= ~(0xFF00);
+    GPIOA->AFR[0] |=  (7<<8) | (7<<12);
+
+    // USART2 clock enable
+    RCC->APB1ENR |= (1<<17);
+
+    // Baud rate = 9600 @ 16 MHz
+    USART2->BRR = 0x0683;
+
+    // RX enable
+    USART2->CR1 |= (1<<2);
+
+    // TX enable
+    USART2->CR1 |= (1<<3);
+
+    // USART2 enable
+    USART2->CR1 |= (1<<13);
+
+    // ADC1 clock enable
+    RCC->APB2ENR |= (1<<8);
+
+    // ADC1 configuration
+    // Single conversion
+    ADC1->SQR1 = 0;
+
+    // First conversion = ADC channel 0 (PA0)
+    ADC1->SQR3 = 0;
+
+    // ADC1 ON
+    ADC1->CR2 |= (1<<0);
+
+    while(1)
+    {
+        // Start ADC conversion
+        ADC1->CR2 |= (1<<30);
+
+        // Wait for conversion complete
+        while(!(ADC1->SR & (1<<1))) {}
+
+        // Read 12-bit ADC result
+        adc_value = ADC1->DR;
+
+        // Send result to PC
+        USART2_SendString("POT Value = ");
+        USART2_SendNumber(adc_value);
+        USART2_SendString("\r\n");
+
+        // Small delay
+        for(volatile uint32_t i = 0; i < 500000; i++);
+    }
+}
+
+
+============================================================
+QUICK REVISION - IMPORTANT REGISTER BITS
+============================================================
+
+RCC AHB1ENR:
+    Bit 0 -> GPIOA clock
+    Bit 2 -> GPIOC clock
+
+RCC APB1ENR:
+    Bit 17 -> USART2 clock
+
+RCC APB2ENR:
+    Bit 4 -> USART1 clock
+    Bit 5 -> USART6 clock
+    Bit 8 -> ADC1 clock
+
+USART SR:
+    Bit 5 -> RXNE (receive data available)
+    Bit 7 -> TXE  (transmit data register empty)
+
+USART CR1:
+    Bit 2  -> RE (Receiver Enable)
+    Bit 3  -> TE (Transmitter Enable)
+    Bit 13 -> UE (USART Enable)
+
+GPIO Alternate Functions:
+    USART1 PA9/PA10 -> AF7
+    USART2 PA2/PA3  -> AF7
+    USART6 PC6/PC7  -> AF8
+
+ADC:
+    PA0 -> ADC1 channel 0
+    12-bit result -> 0 to 4095
+    ADC1 CR2 bit 0  -> ADON
+    ADC1 CR2 bit 30 -> SWSTART
+    ADC1 SR bit 1   -> EOC
+
+
+============================================================
+PC SERIAL TERMINAL SETTINGS
+============================================================
+
+Baud rate : 9600
+Data bits : 8
+Parity    : None
+Stop bits : 1
+Flow ctrl : None
+
+For Q1:
+    Send A -> LED ON
+    Send B -> LED OFF
+    Received character is echoed.
+
+For Q2:
+    Send A -> LED ON
+    Send B -> LED OFF
+    Received character is echoed.
+
+For Q3:
+    Send A -> LED ON
+    Send B -> LED OFF
+    Received character is echoed.
+
+For Q4:
+    Terminal continuously displays:
+    POT Value = 0
+    POT Value = 1234
+    POT Value = 4095
+    etc.
+
+NOTE:
+If your specific lab board uses a different LED pin or a different
+USART6 pin mapping, change only those GPIO/pin configuration lines.
+The code above is written for the common STM32F401CCU6 Black Pill
+mapping: onboard LED PC13, USART1 PA9/PA10, USART2 PA2/PA3,
+USART6 PC6/PC7, and ADC1_IN0 on PA0.

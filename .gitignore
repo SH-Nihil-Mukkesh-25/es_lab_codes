@@ -1,0 +1,42 @@
+# Prerequisites and Build Artifacts
+*.d
+*.o
+*.obj
+*.elf
+*.bin
+*.hex
+*.axf
+*.map
+*.lst
+*.crf
+*.lnp
+*.sct
+
+# Keil MDK-ARM
+*.uvgui
+*.uvgui.*
+*.uvopt
+*.uvoptx
+*.uvproj.saved_*
+Listings/
+Objects/
+*.build_log.htm
+*.dep
+*.bak
+
+# STM32CubeIDE / Eclipse
+.metadata/
+.settings/
+Debug/
+Release/
+
+# VS Code / CLion
+.vscode/
+.idea/
+cmake-build-*/
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
