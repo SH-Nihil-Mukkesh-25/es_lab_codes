@@ -46,13 +46,13 @@ int main()
 
     RCC->AHB1ENR |= (1<<0);
 
-    GPIOA->MODER |= (3<<0);
+    GPIOA->MODER |= (3<<0); // AN0
 
     GPIOA->MODER &= ~(3<<4);
-    GPIOA->MODER |=  (2<<4);
+    GPIOA->MODER |=  (2<<4); // PA5 -> TX2
 
     GPIOA->MODER &= ~(3<<6);
-    GPIOA->MODER |=  (2<<6);
+    GPIOA->MODER |=  (2<<6); // PA6 -> RX2
 
     GPIOA->AFR[0] &= ~(0xFF00);
     GPIOA->AFR[0] |=  (7<<8) | (7<<12);

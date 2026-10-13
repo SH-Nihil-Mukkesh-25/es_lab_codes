@@ -33,7 +33,7 @@ int main()
     while(1)
     {
         while(!(USART2->SR & (1<<5))) {}
-
+        
         data = USART2->DR;
 
         if(data == 'A')
