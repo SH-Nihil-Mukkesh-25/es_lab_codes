@@ -74,6 +74,7 @@ int main(void)
     GPIOC->ODR &= ~(1U << 14);   // PC14 OFF
     GPIOB->ODR &= ~(1U << 9);    // PB9 OFF
 
+
     // --------------------------------------------------
     // 6. ENABLE SYSCFG CLOCK
     // SYSCFG connects GPIO ports to EXTI lines.
@@ -82,14 +83,15 @@ int main(void)
     RCC->APB2ENR |= (1U << 14);  // Enable SYSCFG clock
 
     // EXTI0 must use PA0: port selection value 0000.
-    SYSCFG->EXTICR[0] &= ~(0xFU << 0);
+    SYSCFG->EXTICR[0] &= ~(15U << 0);
 
     // EXTI6 must use PA6: port selection value 0000.
-    SYSCFG->EXTICR[1] &= ~(0xFU << 8);
+    SYSCFG->EXTICR[1] &= ~(15U << 8);
 
     // EXTI10 must use PB10: port selection value 0001.
-    SYSCFG->EXTICR[2] &= ~(0xFU << 8);
-    SYSCFG->EXTICR[2] |=  (0x1U << 8);
+    SYSCFG->EXTICR[2] &= ~(15U << 8);
+    SYSCFG->EXTICR[2] |=  (1U << 8);
+
 
     // --------------------------------------------------
     // 7. CONFIGURE EXTI INTERRUPTS
